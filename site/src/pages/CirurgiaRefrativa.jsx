@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { GlobalLP, Page } from './cirurgiaRefrativa/estilos'
+import { guardaCliqueGoogle, registraCliqueGoogle } from '../lib/gads'
 import {
   WA_NUMERO, PRECO, waMsgs, KICKER_TOPO, TOPO, FOTOS, DEPOIMENTOS, VIDEOS,
   PASSOS, FAQ, MOTIVOS_FORA,
@@ -187,6 +188,16 @@ export default function CirurgiaRefrativa() {
     window.dataLayer.push({ event: 'whatsapp_click', origem, g, canal: google ? 'google' : 'direto', ...extra })
   }
 
+  // Clique do Google Ads (gclid/gbraid/wbraid): guarda ao abrir a página (rastreio do robô, sem efeito visual)
+  useEffect(() => { guardaCliqueGoogle(params) }, [params])
+
+  // Abre o WhatsApp com a mensagem pronta; visita de anúncio do Google leva o código do clique no fim da mensagem
+  const abreWa = (origem, msg, extra) => (e) => {
+    track(origem, extra)
+    const ref = registraCliqueGoogle()
+    if (ref) e.currentTarget.href = waLink(`${msg} (cód. ${ref})`)
+  }
+
   // Botão que abre o WhatsApp direto, com a mensagem já escrita
   const wa = (origem, { msg = msgs.geral, className = 'cta', label = 'Quero me livrar dos óculos', tabIndex, resultado } = {}) => (
     <a
@@ -194,7 +205,7 @@ export default function CirurgiaRefrativa() {
       className={className}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => track(origem, resultado ? { resultado } : undefined)}
+      onClick={abreWa(origem, msg, resultado ? { resultado } : undefined)}
       {...(tabIndex !== undefined ? { tabIndex } : {})}
     >
       <IconeWa />
@@ -559,7 +570,7 @@ export default function CirurgiaRefrativa() {
               href={waLink(msgs.geral)}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => track('header')}
+              onClick={abreWa('header', msgs.geral)}
             >
               <span className="sm">WhatsApp</span>
               <span className="lg">Falar no WhatsApp</span>
@@ -623,7 +634,7 @@ export default function CirurgiaRefrativa() {
                 <p className="p">Se você tem de 21 a 39 anos e o seu grau parou de aumentar, o primeiro passo é uma conversa no WhatsApp.</p>
                 {wa('fechamento')}
                 <p className="s sand">
-                  <a href={waLink(msgs.geral)} target="_blank" rel="noopener noreferrer" onClick={() => track('telefone')} style={{ textDecoration: 'underline' }}>WhatsApp (11) 5028-4894</a>
+                  <a href={waLink(msgs.geral)} target="_blank" rel="noopener noreferrer" onClick={abreWa('telefone', msgs.geral)} style={{ textDecoration: 'underline' }}>WhatsApp (11) 5028-4894</a>
                 </p>
                 <p className="s"><b>P.S.</b> Fazer o exame não te compromete com a cirurgia. Você sai sabendo o que dá para fazer no seu olho e decide depois.</p>
               </div>
